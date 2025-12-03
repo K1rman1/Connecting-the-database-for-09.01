@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - Менеджер задач</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Регистрация</h1>
+            <p>Создайте новый аккаунт</p>
+        </header>
+
+        <main>
+            <section class="auth-section">
+                <form id="registerForm" class="auth-form">
+                    <div class="form-group">
+                        <input
+                            type="text"
+                            name="username"
+                            required
+                            placeholder="Имя пользователя"
+                            class="form-input"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <input
+                            type="password"
+                            name="password"
+                            required
+                            placeholder="Пароль"
+                            class="form-input"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <select name="role_id" required class="form-input">
+                            <option value="">Выберите роль</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select name="position_id" required class="form-input">
+                            <option value="">Выберите должность</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select name="gender_id" required class="form-input">
+                            <option value="">Выберите пол</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select name="marital_status_id" required class="form-input">
+                            <option value="">Выберите семейное положение</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">
+                        Зарегистрироваться
+                    </button>
+                </form>
+                <div class="auth-links">
+                    <p>Уже есть аккаунт? <a href="/login">Войти</a></p>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script>
+        async function loadSelects() {
+            const [r, p, g, ms] = await Promise.all([
+                fetch('/api/roles').then(r => r.json()).catch(() => []),
+                fetch('/api/positions').then(r => r.json()).catch(() => []),
+                fetch('/api/genders').then(r => r.json()).catch(() => []),
+                fetch('/api/marital_statuses').then(r => r.json()).catch(() => [])
+            ]);
+            populateSelect('select[name="role_id"]', r);
+            populateSelect('select[name="position_id"]', p);
+            populateSelect('select[name="gender_id"]', g);
+            populateSelect('select[name="marital_status_id"]', ms);
+        }
+
+        function populateSelect(selector, data) {
+            const select = document.querySelector(selector);
+            data.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.id;
+                option.textContent = item.name;
+                select.appendChild(option);
+            });
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            try {
+                const response = await fetch('/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) {
+                    alert('Регистрация успешна!');
+                    window.location.href = '/login';
+                } else {
+                    const text = await response.text();
+                    alert(text);
+                }
+            } catch (error) {
+                alert('Ошибка сети');
+            }
+        });
+
+        loadSelects();
+    </script>
+</body>
+</html>

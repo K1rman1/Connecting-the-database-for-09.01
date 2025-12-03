@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пользователи</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; background-color: white; }
+        header { text-align: center; margin-bottom: 20px; }
+        h1 { margin: 0; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .search-form { margin: 20px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        select, input { padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        select { height: 36px; }
+        label { font-size: 14px; font-weight: normal; margin: 0; }
+        button { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .btn { background-color: #007bff; color: white; }
+        .btn:hover { background-color: #0056b3; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-secondary:hover { background-color: #545b62; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-danger:hover { background-color: #c82333; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f8f9fa; font-weight: bold; }
+        tbody tr:hover { background-color: #f5f5f5; }
+        .edit-btn, .delete-btn { padding: 5px 10px; cursor: pointer; margin: 2px; border: none; border-radius: 4px; }
+        .edit-btn { background-color: #28a745; color: white; }
+        .delete-btn { background-color: #dc3545; color: white; }
+        .nav-links { margin-top: 20px; text-align: center; }
+        .nav-links a, .nav-links button { margin: 0 10px; }
+        .form-input { width: 100%; margin-top: 5px; border: 1px solid #ddd; padding: 8px; border-radius: 4px; }
+        .form-select { width: 100%; margin-top: 5px; border: 1px solid #ddd; padding: 8px; border-radius: 4px; height: 36px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Пользователи и логи</h1>
+        <div>
+            <span id="username"></span>
+            <a href="/logout">Выйти</a>
+        </div>
+    </div>
+
+    <div class="search-form">
+        <input type="text" id="search" placeholder="Поиск по username">
+        <select id="roleSelect"><option value="">Роль</option></select>
+        <select id="positionSelect"><option value="">Должность</option></select>
+        <select id="genderSelect"><option value="">Пол</option></select>
+        <select id="maritalSelect"><option value="">Семейное положение</option></select>
+        <button onclick="loadData()" class="btn">Поиск</button>
+        <button onclick="clearSearch()" class="btn btn-secondary">Сброс</button>
+    </div>
+
+    <div id="usersTable">
+        <table>
+            <thead>
+                <tr>
+                    <th>Select</th>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Роль</th>
+                    <th>Должность</th>
+                    <th>Пол</th>
+                    <th>Семейное положение</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Логи входов</h2>
+    <div id="logsTable">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Время входа</th>
+                </tr>
+            </thead>
+            <tbody id="logsTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <div class="nav-links">
+        <a href="/profile">Профиль</a>
+    </div>
+
+    <div id="editPanel" style="display:none; margin-top:20px; padding:20px; border:1px solid #ddd; background:#f9f9f9; border-radius:8px;">
+        <h3>Редактировать пользователя</h3>
+        <div style="display:table;">
+            <div style="display:table-row;">
+                <label for="editUsername" style="display:table-cell; padding:5px;">Имя пользователя:</label>
+                <input type="text" id="editUsername" class="form-input" style="display:table-cell;">
+            </div>
+            <div style="display:table-row;">
+                <label for="editRole" style="display:table-cell; padding:5px;">Роль:</label>
+                <select id="editRole" class="form-select" style="display:table-cell;"></select>
+            </div>
+            <div style="display:table-row;">
+                <label for="editPosition" style="display:table-cell; padding:5px;">Должность:</label>
+                <select id="editPosition" class="form-select" style="display:table-cell;"></select>
+            </div>
+            <div style="display:table-row;">
+                <label for="editGender" style="display:table-cell; padding:5px;">Пол:</label>
+                <select id="editGender" class="form-select" style="display:table-cell;"></select>
+            </div>
+            <div style="display:table-row;">
+                <label for="editMarital" style="display:table-cell; padding:5px;">Семейное положение:</label>
+                <select id="editMarital" class="form-select" style="display:table-cell;"></select>
+            </div>
+        </div>
+        <div style="text-align:right; margin-top:20px;">
+            <button onclick="closeEdit()" class="btn btn-secondary">Отмена</button>
+            <button onclick="saveEdit()" class="btn" style="margin-left:10px;">Сохранить</button>
+        </div>
+    </div>
+
+    <script>
+        let usersList = [];
+        let roles = [], positions = [], genders = [], maritalStatuses = [];
+        let currentEditId = null;
+
+        async function loadLogs() {
+            try {
+                const logsResponse = await fetch('/api/login-history');
+                const logs = await logsResponse.json();
+                const table = document.getElementById('logsTableBody');
+                table.innerHTML = '';
+                logs.forEach(log => {
+                    const row = table.insertRow();
+                    row.insertCell(0).textContent = log.id;
+                    row.insertCell(1).textContent = log.username;
+                    row.insertCell(2).textContent = log.timestamp;
+                });
+            } catch (error) {
+                console.error('Ошибка загрузки логов:', error);
+            }
+        }
+
+        async function loadSelects() {
+            const [r, p, g, ms] = await Promise.all([
+                fetch('/api/roles').then(r => r.json()),
+                fetch('/api/positions').then(r => r.json()),
+                fetch('/api/genders').then(r => r.json()),
+                fetch('/api/marital_statuses').then(r => r.json())
+            ]);
+            roles = r; positions = p; genders = g; maritalStatuses = ms;
+            populateSelect('roleSelect', roles);
+            populateSelect('positionSelect', positions);
+            populateSelect('genderSelect', genders);
+            populateSelect('maritalSelect', maritalStatuses);
+            populateSelect('editRole', roles);
+            populateSelect('editPosition', positions);
+            populateSelect('editGender', genders);
+            populateSelect('editMarital', maritalStatuses);
+        }
+
+        function populateSelect(selectId, data) {
+            const select = document.getElementById(selectId);
+            data.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.name;
+                option.textContent = item.name;
+                select.appendChild(option);
+            });
+        }
+
+        async function loadData() {
+            try {
+                const userResponse = await fetch('/api/user');
+                const user = await userResponse.json();
+                document.getElementById('username').textContent = `Привет, ${user.username}!`;
+
+                const s = document.getElementById('search').value;
+                const r = document.getElementById('roleSelect').value;
+                const p = document.getElementById('positionSelect').value;
+                const g = document.getElementById('genderSelect').value;
+                const ms = document.getElementById('maritalSelect').value;
+
+                const params = new URLSearchParams();
+                if (s) params.append('search', s);
+                if (r) params.append('role', r);
+                if (p) params.append('position', p);
+                if (g) params.append('gender', g);
+                if (ms) params.append('marital_status', ms);
+
+                const usersResponse = await fetch('/api/users?' + params.toString());
+                usersList = await usersResponse.json();
+
+                const table = document.getElementById('tableBody');
+                table.innerHTML = '';
+
+                usersList.forEach(user => {
+                    const row = table.insertRow();
+                    const cb = row.insertCell(0);
+                    cb.innerHTML = '<input type="checkbox" class="row-checkbox" value="' + user.id + '">';
+                    row.insertCell(1).textContent = user.id;
+                    row.insertCell(2).textContent = user.username;
+                    row.insertCell(3).textContent = user.role || '';
+                    row.insertCell(4).textContent = user.position || '';
+                    row.insertCell(5).textContent = user.gender || '';
+                    row.insertCell(6).textContent = user.marital_status || '';
+                    const actions = row.insertCell(7);
+                    actions.innerHTML = '<button class="edit-btn" onclick="editUser(' + user.id + ')">Редактировать</button> <button class="delete-btn" onclick="deleteUser(' + user.id + ')">Удалить</button>';
+                });
+
+            } catch (error) {
+                console.error('Ошибка загрузки данных:', error);
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('search').value = '';
+            document.getElementById('roleSelect').value = '';
+            document.getElementById('positionSelect').value = '';
+            document.getElementById('genderSelect').value = '';
+            document.getElementById('maritalSelect').value = '';
+            loadData();
+        }
+
+        function editUser(id) {
+            const user = usersList.find(u => u.id == id);
+            document.getElementById('editUsername').value = user.username;
+            document.getElementById('editRole').value = user.role;
+            document.getElementById('editPosition').value = user.position;
+            document.getElementById('editGender').value = user.gender;
+            document.getElementById('editMarital').value = user.marital_status;
+            currentEditId = id;
+            document.getElementById('editPanel').style.display = 'block';
+        }
+
+        function closeEdit() {
+            document.getElementById('editPanel').style.display = 'none';
+        }
+
+        function getId(name, arr) { return arr.find(x => x.name == name)?.id || null; }
+
+        function saveEdit() {
+            const username = document.getElementById('editUsername').value.trim();
+            if (!username) {
+                alert('Имя пользователя не может быть пустым');
+                return;
+            }
+            fetch('/edit-user/' + currentEditId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: username,
+                    role_id: getId(document.getElementById('editRole').value, roles),
+                    position_id: getId(document.getElementById('editPosition').value, positions),
+                    gender_id: getId(document.getElementById('editGender').value, genders),
+                    marital_status_id: getId(document.getElementById('editMarital').value, maritalStatuses)
+                })
+            }).then(r => r.json()).then(d => {
+                if (d.success) {
+                    loadData();
+                    closeEdit();
+                    alert('Пользователь успешно обновлен');
+                } else {
+                    alert('Ошибка: ' + d.error);
+                }
+            }).catch(err => {
+                alert('Ошибка сети');
+                console.error(err);
+            });
+        }
+
+        function deleteUser(id) {
+            if (confirm('Вы уверены, что хотите удалить этого пользователя?')) {
+                fetch('/delete-user/' + id, { method: 'DELETE' }).then(() => loadData());
+            }
+        }
+
+        loadSelects().then(() => {
+            loadData();
+            loadLogs();
+        });
+    </script>
+</body>
+</html>
